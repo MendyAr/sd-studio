@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>קו·להב — הדפסת DTF וחיתוך לייזר</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700;900&family=Assistant:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F3EF;
+    --paper-2:#ECEAE3;
+    --ink:#1A1A16;
+    --ink-soft:#46453E;
+    --muted:#8C8B81;
+    --line:#DEDCD3;
+    --white:#FFFFFF;
+    --print:#2447D6;   /* DTF — wet ink blue */
+    --laser:#B24A22;   /* Laser — ember burn */
+    --maxw:1240px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Assistant','Noto Sans Hebrew',system-ui,sans-serif;
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--ink);color:var(--paper)}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+  .serif{font-family:'Frank Ruhl Libre','Noto Serif Hebrew',serif}
+  .mono{font-family:'JetBrains Mono',monospace;font-feature-settings:"tnum";direction:ltr;unicode-bidi:plaintext}
+
+  /* ---------- NAV ---------- */
+  header.nav{
+    position:fixed;inset:0 0 auto 0;z-index:60;
+    background:rgba(244,243,239,.82);
+    backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid transparent;
+    transition:border-color .3s var(--ease),background .3s var(--ease);
+  }
+  header.nav.scrolled{border-bottom-color:var(--line)}
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .brand{display:flex;align-items:baseline;gap:9px;font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:24px;letter-spacing:.01em}
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--laser);display:inline-block;transform:translateY(-3px)}
+  .brand small{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:400}
+  .nav-links{display:flex;align-items:center;gap:30px}
+  .nav-links a{font-size:15.5px;color:var(--ink-soft);position:relative;padding:4px 0;transition:color .2s}
+  .nav-links a::after{content:"";position:absolute;bottom:-1px;right:0;width:0;height:1.5px;background:var(--ink);transition:width .28s var(--ease)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a:hover::after{width:100%}
+  .wa-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--ink);color:var(--paper);
+    padding:10px 18px;border-radius:100px;font-size:14.5px;font-weight:600;
+    transition:transform .2s var(--ease),background .2s;
+  }
+  .wa-btn:hover{transform:translateY(-1px);background:#000}
+  .wa-btn svg{width:16px;height:16px;fill:currentColor}
+  .nav-toggle{display:none;background:none;border:0;cursor:pointer;padding:6px}
+  .nav-toggle span{display:block;width:24px;height:2px;background:var(--ink);margin:5px 0;transition:.3s}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:140px 0 70px}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;display:flex;gap:12px;align-items:center;margin-bottom:26px}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--muted)}
+  h1.hero-title{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(40px,5.6vw,68px);line-height:1.08;letter-spacing:-.01em;margin-bottom:24px}
+  h1.hero-title em{font-style:normal;color:var(--laser)}
+  .hero-sub{font-size:19px;color:var(--ink-soft);max-width:30em;margin-bottom:34px}
+  .hero-cta{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .btn-solid{background:var(--ink);color:var(--paper);padding:14px 26px;border-radius:100px;font-weight:600;font-size:16px;transition:transform .2s var(--ease),background .2s}
+  .btn-solid:hover{transform:translateY(-2px);background:#000}
+  .btn-ghost{padding:14px 24px;border-radius:100px;font-weight:600;font-size:16px;border:1.5px solid var(--line);transition:border-color .2s,background .2s}
+  .btn-ghost:hover{border-color:var(--ink);background:var(--white)}
+  .hero-materials{margin-top:40px;display:flex;gap:10px 22px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:12.5px;letter-spacing:.06em;color:var(--muted)}
+  .hero-materials span{display:flex;align-items:center;gap:8px}
+  .hero-materials span::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--muted)}
+  .hero-art{position:relative;aspect-ratio:4/4.4;border-radius:16px;overflow:hidden;background:var(--paper-2);border:1px solid var(--line)}
+  .hero-art svg{width:100%;height:100%;display:block}
+  .hero-tag{position:absolute;bottom:16px;right:16px;background:var(--white);border:1px solid var(--line);border-radius:100px;padding:7px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.05em;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+  .hero-tag .cd{width:8px;height:8px;border-radius:50%}
+
+  /* ---------- CAPABILITIES ---------- */
+  .caps{padding:26px 0 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:20px}
+  .caps-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .cap{padding:34px 40px}
+  .cap:first-child{border-inline-end:1px solid var(--line)}
+  .cap-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .cap-head .cd{width:11px;height:11px;border-radius:50%}
+  .cap-head h3{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:24px}
+  .cap-head .idx{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);margin-inline-start:auto}
+  .cap p{color:var(--ink-soft);font-size:16.5px;max-width:34em}
+
+  /* ---------- SECTION HEADING ---------- */
+  .sec{padding:90px 0}
+  .sec-eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:14px}
+  .sec-title{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-.01em}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:40px;flex-wrap:wrap}
+
+  /* ---------- FILTERS ---------- */
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filter{
+    font-family:'Assistant',sans-serif;font-size:15px;font-weight:600;
+    background:none;border:1.5px solid var(--line);border-radius:100px;
+    padding:9px 20px;cursor:pointer;color:var(--ink-soft);
+    transition:all .2s var(--ease);display:flex;align-items:center;gap:8px;
+  }
+  .filter .cd{width:8px;height:8px;border-radius:50%;opacity:0;transition:opacity .2s}
+  .filter[data-f="print"] .cd{background:var(--print)}
+  .filter[data-f="laser"] .cd{background:var(--laser)}
+  .filter:hover{border-color:var(--ink);color:var(--ink)}
+  .filter.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .filter.active .cd{opacity:1}
+
+  /* ---------- GALLERY ---------- */
+  .grid{columns:3;column-gap:22px}
+  .card{
+    break-inside:avoid;margin-bottom:22px;cursor:pointer;
+    background:var(--white);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s;
+    opacity:0;transform:translateY(18px);
+  }
+  .card.in{opacity:1;transform:none}
+  .card:hover{transform:translateY(-4px);box-shadow:0 18px 40px -22px rgba(26,26,22,.35);border-color:#cfcdc3}
+  .card-img{position:relative;overflow:hidden;background:var(--paper-2)}
+  .card-img svg{width:100%;height:auto;display:block;transition:transform .5s var(--ease)}
+  .card:hover .card-img svg{transform:scale(1.035)}
+  .card-num{position:absolute;top:12px;inline-size:auto;inset-inline-start:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;letter-spacing:.05em}
+  .card-cd{position:absolute;top:12px;inset-inline-end:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+  .card-body{padding:16px 17px 18px}
+  .card-body h4{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:20px;line-height:1.25;margin-bottom:8px}
+  .card-spec{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);letter-spacing:.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:11px;margin-top:2px}
+  .card-spec .price{color:var(--ink);font-weight:500;white-space:nowrap}
+
+  /* ---------- LIGHTBOX ---------- */
+  .lb{position:fixed;inset:0;z-index:100;background:rgba(20,20,16,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .3s}
+  .lb.open{display:flex;opacity:1}
+  .lb-card{background:var(--paper);border-radius:18px;max-width:880px;width:100%;max-height:90vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;transform:translateY(14px) scale(.98);transition:transform .35s var(--ease)}
+  .lb.open .lb-card{transform:none}
+  .lb-img{background:var(--paper-2);display:flex;align-items:center;justify-content:center;padding:24px}
+  .lb-img svg{width:100%;height:auto;max-height:60vh}
+  .lb-info{padding:36px 34px;display:flex;flex-direction:column}
+  .lb-num{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:.1em;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+  .lb-num .cd{width:9px;height:9px;border-radius:50%}
+  .lb-info h3{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:34px;line-height:1.12;margin-bottom:18px}
+  .lb-info p{color:var(--ink-soft);margin-bottom:24px}
+  .lb-specs{border-top:1px solid var(--line)}
+  .lb-specs .row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .lb-specs .row .k{color:var(--muted)}
+  .lb-specs .row .v{font-weight:600;font-family:'JetBrains Mono',monospace;font-size:13.5px;direction:ltr;unicode-bidi:plaintext}
+  .lb-actions{margin-top:auto;padding-top:26px}
+  .lb-close{position:absolute;top:18px;inset-inline-end:18px;background:var(--white);border:1px solid var(--line);width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;line-height:1;color:var(--ink);transition:transform .2s,background .2s}
+  .lb-close:hover{transform:rotate(90deg);background:var(--paper-2)}
+
+  /* ---------- ABOUT ---------- */
+  .about{background:var(--ink);color:var(--paper);border-radius:22px;padding:64px;margin:0 28px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .about .sec-eyebrow{color:#a9a89e}
+  .about h2{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:clamp(28px,3.6vw,42px);line-height:1.14;margin:12px 0 22px}
+  .about p{color:#c9c8bf;margin-bottom:18px}
+  .about-stats{display:flex;gap:34px;margin-top:12px;flex-wrap:wrap}
+  .about-stats .st b{font-family:'Frank Ruhl Libre',serif;font-weight:500;font-size:40px;display:block;line-height:1}
+  .about-stats .st span{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#a9a89e;letter-spacing:.05em}
+  .about-art{aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#232320;border:1px solid #33322d}
+  .about-art svg{width:100%;height:100%}
+
+  /* ---------- CONTACT ---------- */
+  .contact-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px}
+  .contact-methods{display:flex;flex-direction:column;gap:2px}
+  .cmethod{display:flex;align-items:center;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+  .cmethod:first-child{border-top:1px solid var(--line)}
+  .cmethod .ic{width:44px;height:44px;border-radius:50%;background:var(--paper-2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .cmethod .ic svg{width:20px;height:20px;fill:var(--ink)}
+  .cmethod .k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+  .cmethod .v{font-size:18px;font-weight:600;direction:ltr;unicode-bidi:plaintext;text-align:start}
+  .cmethod:hover .v{color:var(--laser)}
+  .form{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:32px}
+  .form h3{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:24px;margin-bottom:6px}
+  .form p.sub{color:var(--muted);font-size:14.5px;margin-bottom:22px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13.5px;font-weight:600;color:var(--ink-soft);margin-bottom:7px}
+  .field input,.field textarea,.field select{width:100%;font-family:inherit;font-size:16px;background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);transition:border-color .2s}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--ink)}
+  .field textarea{resize:vertical;min-height:92px}
+  .form .btn-solid{width:100%;justify-content:center;display:flex;border:0;cursor:pointer;font-family:inherit;margin-top:4px}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--line);margin-top:90px;padding:48px 0 40px}
+  .foot-in{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;flex-wrap:wrap}
+  .foot-links{display:flex;gap:26px;flex-wrap:wrap;font-size:15px;color:var(--ink-soft)}
+  .foot-links a:hover{color:var(--ink)}
+  .foot-note{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted);letter-spacing:.03em;margin-top:26px}
+
+  /* ---------- REVEAL ---------- */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media(max-width:960px){
+    .grid{columns:2}
+    .hero-grid{grid-template-columns:1fr;gap:40px}
+    .hero-art{max-width:440px}
+    .about{grid-template-columns:1fr;padding:44px 32px}
+    .about-art{max-width:360px}
+    .contact-grid{grid-template-columns:1fr}
+    .lb-card{grid-template-columns:1fr;max-height:88vh}
+  }
+  @media(max-width:640px){
+    body{font-size:16px}
+    .wrap{padding:0 18px}
+    .nav-links{display:none}
+    .nav-links.show{display:flex;position:fixed;inset:70px 0 auto 0;flex-direction:column;background:var(--paper);border-bottom:1px solid var(--line);padding:20px 24px;gap:18px;align-items:flex-start}
+    .nav-toggle{display:block}
+    .hero{padding:118px 0 50px}
+    .grid{columns:1}
+    .caps-grid{grid-template-columns:1fr}
+    .cap:first-child{border-inline-end:0;border-bottom:1px solid var(--line)}
+    .cap{padding:28px 6px}
+    .about{margin:0 18px;padding:36px 24px}
+    .sec{padding:64px 0}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+    .reveal,.card{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a href="#top" class="brand">קו<span class="dot"></span>להב <small>הדפסה · לייזר</small></a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#works">עבודות</a>
+      <a href="#services">שירותים</a>
+      <a href="#about">אודות</a>
+      <a href="#contact">צור קשר</a>
+    </nav>
+    <a class="wa-btn" id="navWa" href="#contact">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.5A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.2.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5.2.5.7 1.8.8 1.9.1.1.1.3 0 .5-.1.2-.2.4-.3.5l-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1.3.1 1.6.8 1.9.9.3.1.4.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
+      דברו איתנו
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-label="תפריט"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<span id="top"></span>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <div class="eyebrow">הדפסת DTF · חיתוך וחריטת לייזר</div>
+      <h1 class="hero-title serif">הופכים בד וחומר<br>ל<em>מוצר שלך.</em></h1>
+      <p class="hero-sub">סטודיו להדפסת DTF וחיתוך לייזר. עבודה מדויקת על בד, עץ, אקריל ועור — מיחידה אחת ועד סדרה שלמה, מהרעיון ועד המוצר המוגמר.</p>
+      <div class="hero-cta">
+        <a href="#works" class="btn-solid">צפו בעבודות</a>
+        <a href="#contact" class="btn-ghost">קבלו הצעת מחיר</a>
+      </div>
+      <div class="hero-materials">
+        <span>בד</span><span>עץ</span><span>אקריל</span><span>עור</span><span>MDF</span>
+      </div>
+    </div>
+    <div class="hero-art reveal" id="heroArt"></div>
+  </div>
+
+  <!-- CAPABILITIES -->
+  <div class="wrap">
+    <div class="caps">
+      <div class="caps-grid">
+        <div class="cap">
+          <div class="cap-head"><span class="cd" style="background:var(--print)"></span><h3>הדפסת DTF</h3><span class="idx mono">01</span></div>
+          <p>צבע מלא, עמיד ובוהק על כל בד. חולצות, קפוצ'ונים, תיקים וטקסטיל מותאם אישית — מיחידה בודדת ועד סדרה שלמה לצוות או לאירוע.</p>
+        </div>
+        <div class="cap">
+          <div class="cap-head"><span class="cd" style="background:var(--laser)"></span><h3>חיתוך וחריטת לייזר</h3><span class="idx mono">02</span></div>
+          <p>חיתוך וחריטה מדויקים על עץ, אקריל, עור ו-MDF. שילוט, מתנות ממותגות, קישוט וחפצי עיצוב עם גימור נקי לפרט האחרון.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WORKS -->
+<section class="sec" id="works">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="sec-eyebrow">גלריה</div>
+        <h2 class="sec-title">עבודות נבחרות</h2>
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter active" data-f="all">הכל</button>
+        <button class="filter" data-f="print"><span class="cd"></span>הדפסות DTF</button>
+        <button class="filter" data-f="laser"><span class="cd"></span>חיתוך לייזר</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<!-- SERVICES anchor reuse of caps -->
+<span id="services"></span>
+
+<!-- ABOUT -->
+<section class="sec" id="about">
+  <div class="about reveal">
+    <div>
+      <div class="sec-eyebrow">על הסטודיו</div>
+      <h2 class="serif">שתי מכונות, זוג ידיים,<br>ואובססיה אחת לדיוק.</h2>
+      <p>מאחורי כל עבודה עומד [שם האב], שמפעיל את הסטודיו בעבודת יד לצד מכונת DTF מקצועית וחותכת לייזר. כל הזמנה מלווה אישית — מבחירת החומר ועד הבדיקה האחרונה לפני שהיא יוצאת לדרך.</p>
+      <p>אין הזמנה קטנה מדי. יחידה אחת מקבלת את אותה תשומת לב כמו סדרה של מאה.</p>
+      <div class="about-stats">
+        <div class="st"><b>2</b><span>טכניקות</span></div>
+        <div class="st"><b>5+</b><span>סוגי חומר</span></div>
+        <div class="st"><b>1—∞</b><span>כמות להזמנה</span></div>
+      </div>
+    </div>
+    <div class="about-art" id="aboutArt"></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="sec" id="contact">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="sec-eyebrow">צור קשר</div>
+        <h2 class="sec-title">בואו ניצור משהו.</h2>
+      </div>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-methods reveal">
+        <a class="cmethod" id="waMethod" href="#">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.5A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.2.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5.2.5.7 1.8.8 1.9.1.1.1.3 0 .5-.4.8-.8.9-.4.5-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1.3.1 1.6.8 1.9.9.3.1.4.2.5.3.1.2.1.7-.1 1.3Z"/></svg></span>
+          <div><div class="k">WhatsApp</div><div class="v">‪+972 50-000-0000‬</div></div>
+        </a>
+        <a class="cmethod" href="tel:+972500000000">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-2.2 2.3Z"/></svg></span>
+          <div><div class="k">טלפון</div><div class="v">‪050-000-0000‬</div></div>
+        </a>
+        <a class="cmethod" href="mailto:hello@example.co.il">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm8 7 8-5H4l8 5Zm0 2L4 8v10h16V8l-8 5Z"/></svg></span>
+          <div><div class="k">אימייל</div><div class="v">hello@example.co.il</div></div>
+        </a>
+        <a class="cmethod" href="#">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2c2.7 0 3 0 4.1.1 1 0 1.6.2 2 .4.5.2.9.5 1.3.9.4.4.7.8.9 1.3.2.4.3 1 .4 2C21 7.7 21 8 21 12s0 4.3-.1 5.4c0 1-.2 1.6-.4 2-.2.5-.5.9-.9 1.3-.4.4-.8.7-1.3.9-.4.2-1 .3-2 .4-1.1.1-1.4.1-4.1.1s-3 0-4.1-.1c-1 0-1.6-.2-2-.4a3.5 3.5 0 0 1-1.3-.9 3.5 3.5 0 0 1-.9-1.3c-.2-.4-.3-1-.4-2C3 16.3 3 16 3 12s0-4.3.1-5.4c0-1 .2-1.6.4-2 .2-.5.5-.9.9-1.3.4-.4.8-.7 1.3-.9.4-.2 1-.3 2-.4C7.7 2 8 2 12 2Zm0 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.2-8.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"/></svg></span>
+          <div><div class="k">Instagram</div><div class="v">@your.studio</div></div>
+        </a>
+      </div>
+
+      <div class="form reveal">
+        <h3>בקשת הצעת מחיר</h3>
+        <p class="sub">ממלאים, ואנחנו חוזרים אליכם בוואטסאפ עם פרטים.</p>
+        <div class="field"><label for="fName">שם</label><input id="fName" type="text" placeholder="איך קוראים לך?"></div>
+        <div class="field"><label for="fType">מה מעניין אתכם?</label>
+          <select id="fType">
+            <option>הדפסת DTF על בד</option>
+            <option>חיתוך / חריטת לייזר</option>
+            <option>עוד לא בטוח/ה — צריך ייעוץ</option>
+          </select>
+        </div>
+        <div class="field"><label for="fMsg">פרטים</label><textarea id="fMsg" placeholder="כמות, חומר, גודל, רעיון לעיצוב…"></textarea></div>
+        <button class="btn-solid" id="sendForm">שליחה בוואטסאפ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap foot-in">
+    <a href="#top" class="brand">קו<span class="dot"></span>להב <small>הדפסה · לייזר</small></a>
+    <nav class="foot-links">
+      <a href="#works">עבודות</a><a href="#services">שירותים</a><a href="#about">אודות</a><a href="#contact">צור קשר</a>
+    </nav>
+  </div>
+  <div class="wrap"><p class="foot-note">© 2026 קו·להב — כל הזכויות שמורות · דמו לאתר · אזור השרון</p></div>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lb" id="lb">
+  <div class="lb-card">
+    <button class="lb-close" id="lbClose" aria-label="סגירה">×</button>
+    <div class="lb-img" id="lbImg"></div>
+    <div class="lb-info">
+      <div class="lb-num mono"><span class="cd" id="lbCd"></span><span id="lbNum"></span> · <span id="lbCraft"></span></div>
+      <h3 id="lbTitle"></h3>
+      <p id="lbDesc"></p>
+      <div class="lb-specs">
+        <div class="row"><span class="k">חומר</span><span class="v" id="lbMat"></span></div>
+        <div class="row"><span class="k">טכניקה</span><span class="v" id="lbTech"></span></div>
+        <div class="row"><span class="k">טווח מחיר</span><span class="v" id="lbPrice"></span></div>
+      </div>
+      <div class="lb-actions"><a class="btn-solid" id="lbWa" href="#" style="width:100%;justify-content:center;display:flex">לפרטים על עבודה זו</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== CONFIG — replace with real details ====== */
+const WA_PHONE = "972500000000"; // ← החליפו למספר וואטסאפ אמיתי (פורמט בינ״ל, בלי +)
+
+/* ====== SVG placeholder illustrations (swap for real photos later) ====== */
+const S = {
+  tee:`<svg viewBox="0 0 320 400"><rect width="320" height="400" fill="#ECEAE3"/><path d="M110 96l-46 26 16 40 26-13v128h108V149l26 13 16-40-46-26c-8 16-24 24-40 24s-32-8-40-24z" fill="#fff" stroke="#33332D" stroke-width="3" stroke-linejoin="round"/><rect x="132" y="188" width="56" height="56" rx="6" fill="#2447D6"/><path d="M144 216h32M160 200v32" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+  hoodie:`<svg viewBox="0 0 320 360"><rect width="320" height="360" fill="#ECEAE3"/><path d="M112 92c8 20 40 20 48 0 30 6 52 24 60 44l-24 28-16-10v122H92V154l-16 10-24-28c8-20 30-38 60-44z" fill="#fff" stroke="#33332D" stroke-width="3" stroke-linejoin="round"/><path d="M112 92c6 22 42 40 48 40s42-18 48-40" fill="none" stroke="#33332D" stroke-width="3"/><rect x="118" y="220" width="84" height="46" rx="8" fill="none" stroke="#33332D" stroke-width="3"/><path d="M150 132v34M170 132v34" stroke="#2447D6" stroke-width="5" stroke-linecap="round"/></svg>`,
+  tote:`<svg viewBox="0 0 320 400"><rect width="320" height="400" fill="#ECEAE3"/><rect x="86" y="130" width="148" height="188" rx="6" fill="#fff" stroke="#33332D" stroke-width="3"/><path d="M120 130v-22a40 40 0 0 1 80 0v22" fill="none" stroke="#33332D" stroke-width="3"/><circle cx="160" cy="212" r="30" fill="none" stroke="#2447D6" stroke-width="4"/><path d="M160 196v32M144 212h32" stroke="#2447D6" stroke-width="4" stroke-linecap="round"/></svg>`,
+  cushion:`<svg viewBox="0 0 320 320"><rect width="320" height="320" fill="#ECEAE3"/><rect x="72" y="72" width="176" height="176" rx="26" fill="#fff" stroke="#33332D" stroke-width="3"/><path d="M72 100c14 8 14 132 0 148M248 100c-14 8-14 132 0 148" fill="none" stroke="#33332D" stroke-width="2"/><path d="M120 160h80M160 120v80" stroke="#2447D6" stroke-width="6" stroke-linecap="round"/><circle cx="160" cy="160" r="46" fill="none" stroke="#2447D6" stroke-width="3" stroke-dasharray="6 8"/></svg>`,
+  sign:`<svg viewBox="0 0 320 230"><rect width="320" height="230" fill="#ECEAE3"/><rect x="58" y="52" width="204" height="126" rx="12" fill="#EBDBC6" stroke="#8A5A2B" stroke-width="3"/><circle cx="82" cy="76" r="6" fill="#fff" stroke="#8A5A2B" stroke-width="2"/><circle cx="238" cy="76" r="6" fill="#fff" stroke="#8A5A2B" stroke-width="2"/><path d="M96 108h128M96 130h128M96 152h84" stroke="#B24A22" stroke-width="4" stroke-linecap="round"/></svg>`,
+  key:`<svg viewBox="0 0 320 320"><rect width="320" height="320" fill="#ECEAE3"/><rect x="96" y="112" width="128" height="96" rx="16" fill="#DCE9F0" stroke="#33332D" stroke-width="3"/><circle cx="120" cy="136" r="9" fill="none" stroke="#33332D" stroke-width="3"/><circle cx="120" cy="98" r="18" fill="none" stroke="#8A8B81" stroke-width="4"/><path d="M150 184c8-30 44-30 52 0" fill="none" stroke="#B24A22" stroke-width="4"/><path d="M176 132l-14 40h28l-14-40z" fill="#B24A22"/></svg>`,
+  patch:`<svg viewBox="0 0 320 320"><rect width="320" height="320" fill="#ECEAE3"/><path d="M160 74l70 24v52c0 46-34 76-70 96-36-20-70-50-70-96V98l70-24z" fill="#E7D3B8" stroke="#7A4A24" stroke-width="3"/><path d="M160 88l58 20v44c0 38-28 63-58 80" fill="none" stroke="#7A4A24" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M132 150h56M160 128v52" stroke="#B24A22" stroke-width="5" stroke-linecap="round"/></svg>`,
+  board:`<svg viewBox="0 0 320 230"><rect width="320" height="230" fill="#ECEAE3"/><path d="M74 78h172a14 14 0 0 1 14 14v46a14 14 0 0 1-14 14H74a30 30 0 0 1 0-74z" fill="#E9D6B8" stroke="#8A5A2B" stroke-width="3"/><circle cx="92" cy="115" r="8" fill="none" stroke="#8A5A2B" stroke-width="3"/><path d="M132 100h96M132 115h96M132 130h60" stroke="#B24A22" stroke-width="3.5" stroke-linecap="round"/><path d="M120 88v54M148 88v54" stroke="#c9ab7e" stroke-width="1.5"/></svg>`,
+  wall:`<svg viewBox="0 0 320 400"><rect width="320" height="400" fill="#ECEAE3"/><g fill="none" stroke="#8A5A2B" stroke-width="3"><path d="M160 70l52 30v60l-52 30-52-30v-60z" fill="#E9D6B8"/><path d="M160 200l52 30v60l-52 30-52-30v-60z" fill="#EBDBC6"/></g><path d="M160 70v60M108 100l52 30 52-30M160 200v60M108 230l52 30 52-30" stroke="#B24A22" stroke-width="2.5" fill="none"/></svg>`,
+  gift:`<svg viewBox="0 0 320 320"><rect width="320" height="320" fill="#ECEAE3"/><rect x="86" y="128" width="148" height="112" rx="8" fill="#E9D6B8" stroke="#8A5A2B" stroke-width="3"/><rect x="78" y="104" width="164" height="34" rx="6" fill="#EBDBC6" stroke="#8A5A2B" stroke-width="3"/><path d="M160 104v136" stroke="#B24A22" stroke-width="5"/><path d="M120 168h80M120 190h56" stroke="#B24A22" stroke-width="3" stroke-linecap="round"/><path d="M160 104c-18-2-30-14-30-24 18-4 30 10 30 24zM160 104c18-2 30-14 30-24-18-4-30 10-30 24z" fill="#B24A22"/></svg>`
+};
+
+/* ====== Gallery data ====== */
+const ITEMS = [
+  {n:"01", t:"חולצת טי מודפסת", craft:"print", cl:"הדפסת DTF", mat:"כותנה 100%", tech:"DTF · צבע מלא", price:"החל מ־45 ₪", d:"הדפסה מלאה, רכה ועמידה לכביסה. מתאימה ליחידה בודדת או לסדרה.", svg:S.tee},
+  {n:"02", t:"קפוצ'ון מותאם", craft:"print", cl:"הדפסת DTF", mat:"פוטר ממוזג", tech:"DTF · גב וחזה", price:"החל מ־120 ₪", d:"הדפסה על חזה, גב או שרוול — כולל צבעים מלאים ומעברים.", svg:S.hoodie},
+  {n:"03", t:"תיק בד ממותג", craft:"print", cl:"הדפסת DTF", mat:"קנבס טבעי", tech:"DTF", price:"החל מ־35 ₪", d:"מושלם למתנות, אירועים ומיתוג עסקי. הדפסה חדה על בד גס.", svg:S.tote},
+  {n:"04", t:"כרית מעוצבת", craft:"print", cl:"הדפסת DTF", mat:"פוליאסטר", tech:"DTF", price:"החל מ־60 ₪", d:"הדפסה על ציפית — מתנה אישית עם תמונה, שם או עיצוב.", svg:S.cushion},
+  {n:"05", t:"שלט עץ חרוט", craft:"laser", cl:"חריטת לייזר", mat:"לבוד ליבנה", tech:"לייזר · חריטה", price:"החל מ־90 ₪", d:"שילוט לבית או לעסק עם חריטה מדויקת וגימור נקי.", svg:S.sign},
+  {n:"06", t:"מחזיק מפתחות אקריל", craft:"laser", cl:"חיתוך לייזר", mat:"אקריל 3 מ״מ", tech:"לייזר · חיתוך", price:"החל מ־18 ₪", d:"מחזיקים בכל צורה — לוגו, שם או צורה מותאמת. מושלם למתנות בכמות.", svg:S.key},
+  {n:"07", t:"תג עור חרוט", craft:"laser", cl:"חריטת לייזר", mat:"עור אמיתי", tech:"לייזר · חריטה", price:"החל מ־25 ₪", d:"תגי עור לתיקים, כובעים ומוצרים — חריטה עדינה ועמידה.", svg:S.patch},
+  {n:"08", t:"קרש הגשה", craft:"laser", cl:"חריטת לייזר", mat:"במבוק", tech:"לייזר · חריטה", price:"החל מ־140 ₪", d:"קרש הגשה עם חריטה אישית — מתנה מושלמת לחתונות ואירועים.", svg:S.board},
+  {n:"09", t:"קישוט קיר גאומטרי", craft:"laser", cl:"חיתוך לייזר", mat:"MDF", tech:"לייזר · חיתוך", price:"החל מ־180 ₪", d:"עבודת חיתוך רב-שכבתית לקיר — עיצוב מודרני ונקי.", svg:S.wall},
+  {n:"10", t:"מארז מתנה חרוט", craft:"laser", cl:"חריטת לייזר", mat:"עץ מלא", tech:"לייזר · חריטה", price:"החל מ־75 ₪", d:"קופסת עץ עם חריטה — אריזה שהופכת למתנה בפני עצמה.", svg:S.gift}
+];
+
+const CRAFT_COLOR = {print:"var(--print)", laser:"var(--laser)"};
+
+/* ====== Render gallery ====== */
+const grid = document.getElementById('grid');
+function waLink(text){ return `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(text)}`; }
+
+ITEMS.forEach(it=>{
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.craft = it.craft;
+  card.innerHTML = `
+    <div class="card-img">
+      <span class="card-num mono">מס׳ ${it.n}</span>
+      <span class="card-cd" style="background:${CRAFT_COLOR[it.craft]}"></span>
+      ${it.svg}
+    </div>
+    <div class="card-body">
+      <h4>${it.t}</h4>
+      <div class="card-spec"><span>${it.mat} · ${it.tech}</span><span class="price">${it.price}</span></div>
+    </div>`;
+  card.addEventListener('click', ()=>openLb(it));
+  grid.appendChild(card);
+});
+
+/* ====== Filters ====== */
+document.getElementById('filters').addEventListener('click', e=>{
+  const b = e.target.closest('.filter'); if(!b) return;
+  document.querySelectorAll('.filter').forEach(f=>f.classList.remove('active'));
+  b.classList.add('active');
+  const f = b.dataset.f;
+  document.querySelectorAll('.card').forEach(c=>{
+    c.style.display = (f==='all'||c.dataset.craft===f) ? '' : 'none';
+  });
+});
+
+/* ====== Lightbox ====== */
+const lb = document.getElementById('lb');
+function openLb(it){
+  document.getElementById('lbImg').innerHTML = it.svg;
+  document.getElementById('lbNum').textContent = "מס׳ "+it.n;
+  document.getElementById('lbCraft').textContent = it.cl;
+  document.getElementById('lbCd').style.background = CRAFT_COLOR[it.craft];
+  document.getElementById('lbTitle').textContent = it.t;
+  document.getElementById('lbDesc').textContent = it.d;
+  document.getElementById('lbMat').textContent = it.mat;
+  document.getElementById('lbTech').textContent = it.tech;
+  document.getElementById('lbPrice').textContent = it.price;
+  document.getElementById('lbWa').href = waLink(`היי! מעניינת אותי העבודה "${it.t}" (מס׳ ${it.n}). אפשר פרטים ומחיר?`);
+  lb.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeLb(){ lb.classList.remove('open'); document.body.style.overflow=''; }
+document.getElementById('lbClose').addEventListener('click', closeLb);
+lb.addEventListener('click', e=>{ if(e.target===lb) closeLb(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLb(); });
+
+/* ====== WhatsApp links ====== */
+const generalWa = waLink("היי! ראיתי את האתר ואשמח לקבל פרטים והצעת מחיר.");
+document.getElementById('navWa').href = generalWa;
+document.getElementById('waMethod').href = generalWa;
+document.getElementById('sendForm').addEventListener('click', ()=>{
+  const name = document.getElementById('fName').value.trim();
+  const type = document.getElementById('fType').value;
+  const msg  = document.getElementById('fMsg').value.trim();
+  const text = `היי! שמי ${name||'—'}.\nמעניין אותי: ${type}.\nפרטים: ${msg||'—'}`;
+  window.open(waLink(text), '_blank');
+});
+
+/* ====== Hero + About art ====== */
+document.getElementById('heroArt').innerHTML = S.tee.replace('viewBox="0 0 320 400"','viewBox="0 0 320 400" preserveAspectRatio="xMidYMid slice"').replace('#ECEAE3','#F0EEE7');
+document.getElementById('heroArt').insertAdjacentHTML('beforeend','<span class="hero-tag mono"><span class="cd" style="background:var(--print)"></span>DTF · דוגמה</span>');
+document.getElementById('aboutArt').innerHTML = S.sign.replace('viewBox="0 0 320 230"','viewBox="0 0 320 320" preserveAspectRatio="xMidYMid slice"').replace('#ECEAE3','#232320');
+
+/* ====== Nav behaviour ====== */
+const nav = document.getElementById('nav');
+addEventListener('scroll', ()=> nav.classList.toggle('scrolled', scrollY>12));
+document.getElementById('navToggle').addEventListener('click', ()=> document.getElementById('navLinks').classList.toggle('show'));
+document.querySelectorAll('#navLinks a').forEach(a=>a.addEventListener('click',()=>document.getElementById('navLinks').classList.remove('show')));
+
+/* ====== Reveal on scroll ====== */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const io2 = new IntersectionObserver((entries)=>{
+  entries.forEach((en,i)=>{ if(en.isIntersecting){ setTimeout(()=>en.target.classList.add('in'), (en.target.dataset.i||0)*40); io2.unobserve(en.target);} });
+},{threshold:.1});
+document.querySelectorAll('.card').forEach((c,i)=>{ c.dataset.i=i%6; io2.observe(c); });
+</script>
+</body>
+</html>

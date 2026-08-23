@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/* Design tokens ported from gallery_2.html (the source-of-truth mockup). */
+@theme inline {
+  --color-paper: #f4f3ef;
+  --color-paper-2: #eceae3;
+  --color-ink: #1a1a16;
+  --color-ink-soft: #46453e;
+  --color-muted: #8c8b81;
+  --color-line: #dedcd3;
+  --color-print: #2447d6; /* DTF — wet ink blue */
+  --color-laser: #b24a22; /* Laser — ember burn */
+
+  --font-serif: var(--font-frank-ruhl), "Noto Serif Hebrew", serif;
+  --font-sans: var(--font-assistant), "Noto Sans Hebrew", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+
+  --breakpoint-xs: 480px;
+}
+
+/* Monospace spec/number text stays LTR even inside the RTL page, matching
+   the mockup's .mono treatment (tabular figures, prices, phone numbers). */
+@layer utilities {
+  .mono-ltr {
+    direction: ltr;
+    unicode-bidi: plaintext;
+    font-feature-settings: "tnum";
+  }
+}
+
+@layer base {
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
